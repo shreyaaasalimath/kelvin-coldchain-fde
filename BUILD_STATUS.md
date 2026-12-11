@@ -36,6 +36,7 @@ Resume point for future sessions. Last updated 2026-12-10.
 | Docker Compose (from empty volumes) | all services healthy; 2 workers; evals identical in containers; 5/5 E2E against containers |
 | Terraform | init, fmt, validate, `terraform test` (3 runs, mocked providers) pass; no `apply` |
 | Trivy | IaC 0 high/critical (1 annotated accepted risk); web image 0; API image 9 Debian OS packages, patched by `apt-get upgrade` in a normal build (mirror blocked here) |
+| GitHub Actions (first runs on GitHub, 2026-12-11) | all 6 jobs green: backend (lint, bandit, pip-audit, 60 tests, eval gate), frontend, infra (Terraform validate/test + Trivy config), e2e (5 browser tests), images (both images built incl. `apt-get upgrade`, Trivy: 0 fixable high/critical) |
 | Screenshots | `docs/screenshots/01–11` from the running app |
 
 ## How to resume
@@ -46,5 +47,5 @@ python scripts/generate_data.py && python -m kelvin.ml.train && python -m kelvin
 ```
 
 ## Known issues
-- Untested: hosted LLMs, `terraform apply` to real AWS, k8s apply, GitHub Actions run on GitHub, the `apt-get upgrade` image step.
+- Untested: hosted LLMs, `terraform apply` to real AWS, k8s apply.
 - Shipments with no confirmed arrival appear on the Live page as in transit (correct per TMS data, but can confuse demos).

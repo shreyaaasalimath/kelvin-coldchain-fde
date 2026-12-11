@@ -1,5 +1,7 @@
 # ❄ Kelvin — cold-chain excursion disposition, deployed like an FDE would
 
+[![ci](https://github.com/shreyaaasalimath/kelvin-coldchain-fde/actions/workflows/ci.yml/badge.svg)](https://github.com/shreyaaasalimath/kelvin-coldchain-fde/actions/workflows/ci.yml)
+
 **When a temperature-sensitive biologic warms up or freezes in transit, someone has to decide whether the batch is still safe.** Today that decision takes days: logger files arrive late, multiple loggers disagree, the time-out-of-range "budget" is cumulative across every leg of the batch's journey, and the answer has to be written back into ERP and quality systems by hand.
 
 Kelvin turns that into minutes with a design that inspectors can audit:
