@@ -39,7 +39,7 @@ jobs:
       - run: terraform fmt -check -recursive
       - run: terraform validate
       - run: terraform test            # plan-level assertions with mocked providers: no AWS account, no cost
-      - uses: aquasecurity/trivy-action@0.28.0
+      - uses: aquasecurity/trivy-action@v0.36.0
         with: { scan-type: config, scan-ref: infra, severity: "CRITICAL,HIGH", exit-code: "1" }
   frontend:
     runs-on: ubuntu-latest
@@ -84,8 +84,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -f backend/Dockerfile -t kelvin-api:${{ github.sha }} . && docker build -f frontend/Dockerfile -t kelvin-web:${{ github.sha }} .
-      - uses: aquasecurity/trivy-action@0.28.0
+      - uses: aquasecurity/trivy-action@v0.36.0
         with: { image-ref: "kelvin-api:${{ github.sha }}", severity: "CRITICAL,HIGH", exit-code: "1", ignore-unfixed: true }
-      - uses: aquasecurity/trivy-action@0.28.0
+      - uses: aquasecurity/trivy-action@v0.36.0
         with: { image-ref: "kelvin-web:${{ github.sha }}", severity: "CRITICAL,HIGH", exit-code: "1", ignore-unfixed: true }
       # Push to ECR + `terraform apply -var image_tag=$SHA` happens in deploy.yml behind a manual approval (environment protection).
