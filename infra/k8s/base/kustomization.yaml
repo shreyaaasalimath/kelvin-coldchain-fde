@@ -1,0 +1,2 @@
+# On-prem Kubernetes (Meridian). kustomize build infra/k8s/overlays/meridian | kubectl apply -f -
+resources: [api.yaml, worker.yaml, networkpolicy.yaml]

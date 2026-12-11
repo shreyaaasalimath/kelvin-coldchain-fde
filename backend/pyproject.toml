@@ -1,0 +1,9 @@
+[tool.ruff]
+line-length = 160
+target-version = "py313"
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+ignore = ["B905", "B007", "E702", "S101", "S311", "S105", "S106", "B008", "E731", "S603", "S608"]
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "B"]
+"evals/*" = ["E402"]

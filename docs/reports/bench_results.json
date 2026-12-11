@@ -1,0 +1,78 @@
+{
+  "generated_at": "2026-12-06T05:21:14+00:00",
+  "environment": "single sandbox VM; Postgres 16 + Redis 7 local; Python 3.13; no containers",
+  "llm_cache": {
+    "label": "LLM response cache (provider latency SIMULATED at 250 ms)",
+    "n": 20,
+    "uncached_p50_ms": 253.81,
+    "cached_p50_ms": 0.5,
+    "speedup_x": 505.7,
+    "cost_saved_per_hit": "100% of call cost"
+  },
+  "outbox_sync_vs_async": {
+    "sequential_s": 4.81,
+    "async_concurrent_s": 0.49,
+    "speedup_x": 9.8,
+    "label": "60 Teams notifications, 50 ms injected latency per call (SIMULATED network)"
+  },
+  "ingestion": {
+    "rows": 20000,
+    "inserted": 6724,
+    "rows_per_s": 12715,
+    "duplicate_redelivery_rows_per_s": 14825,
+    "duplicates_detected": 6724
+  },
+  "assessment": {
+    "label": "assess_shipment end-to-end incl. DB reads + ML scoring",
+    "n": 60,
+    "p50_ms": 6.06,
+    "p95_ms": 15.76,
+    "p99_ms": 647.03
+  },
+  "api_load_test": {
+    "tool": "locust 25 users, spawn 5/s, 40 s, API with 2 uvicorn workers, same VM as Postgres/Redis (rate limit raised for capacity test)",
+    "endpoints": {
+      "/cases": {
+        "requests": 658,
+        "failures": 0,
+        "rps": 16.5,
+        "p50_ms": 10.0,
+        "p95_ms": 20.0,
+        "p99_ms": 54.0
+      },
+      "/cases/{id}": {
+        "requests": 526,
+        "failures": 0,
+        "rps": 13.2,
+        "p50_ms": 18.0,
+        "p95_ms": 37.0,
+        "p99_ms": 130.0
+      },
+      "/dashboard": {
+        "requests": 237,
+        "failures": 0,
+        "rps": 5.9,
+        "p50_ms": 18.0,
+        "p95_ms": 37.0,
+        "p99_ms": 86.0
+      },
+      "/search": {
+        "requests": 127,
+        "failures": 0,
+        "rps": 3.2,
+        "p50_ms": 9.0,
+        "p95_ms": 23.0,
+        "p99_ms": 57.0
+      },
+      "Aggregated": {
+        "requests": 1598,
+        "failures": 0,
+        "rps": 40.0,
+        "p50_ms": 14.0,
+        "p95_ms": 34.0,
+        "p99_ms": 110.0
+      }
+    },
+    "rate_limit_check": "with default 300 req/min/IP limit, 1029/1629 requests from one load-generator IP were rejected with 429 as designed"
+  }
+}

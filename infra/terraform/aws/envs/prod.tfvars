@@ -1,0 +1,14 @@
+region                = "us-east-1"
+env                   = "prod"
+customer              = "northwind"
+vpc_cidr              = "10.42.0.0/16"
+azs                   = ["us-east-1a", "us-east-1b"]
+allowed_ingress_cidrs = ["203.0.113.0/24"] # placeholder: customer corporate egress (TEST-NET-3)
+db_instance_class     = "db.t4g.large"
+redis_node_type       = "cache.t4g.small"
+image_tag             = "set-by-ci"
+api_count             = 2
+worker_count          = 2
+log_retention_days    = 365
+acm_certificate_arn   = "arn:aws:acm:us-east-1:000000000000:certificate/placeholder"
+enable_vpc_endpoints  = true

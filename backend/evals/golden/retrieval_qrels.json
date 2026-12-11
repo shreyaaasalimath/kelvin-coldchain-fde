@@ -1,0 +1,14 @@
+[
+ {"question": "What happens if the product freezes during transit?", "doc_contains": "SOP-QA-014", "section_contains": "Freezing"},
+ {"question": "Is excursion time added up across all legs of a batch?", "doc_contains": "SOP-QA-014", "section_contains": "Cumulative"},
+ {"question": "Who is allowed to release a batch with a deviation?", "doc_contains": "SOP-QA-014", "section_contains": "Disposition authority"},
+ {"question": "What to do when no logger covers part of the transit window", "doc_contains": "SOP-QA-014", "section_contains": "Data gaps"},
+ {"question": "When is the batch put on quality hold in the ERP?", "doc_contains": "SOP-QA-014", "section_contains": "Precautionary hold"},
+ {"question": "How should door-open spikes on a single logger be treated?", "doc_contains": "SOP-QA-014", "section_contains": "Evidence"},
+ {"question": "storage temperature for mAb-X vials", "doc_contains": "NWB-101", "section_contains": "Labelled storage"},
+ {"question": "allowed cumulative minutes between 8 and 15 degrees for NWB-101", "doc_contains": "NWB-101", "section_contains": "Allowable"},
+ {"question": "activation energy used for MKT of the prefilled syringe NWB-205", "doc_contains": "NWB-205", "section_contains": "Kinetic"},
+ {"question": "upper temperature limit that makes NWB-205 unusable", "doc_contains": "NWB-205", "section_contains": "Limits"},
+ {"question": "purpose of the excursion handling procedure", "doc_contains": "SOP-QA-014", "section_contains": "Purpose"},
+ {"question": "Is an automated tool allowed to approve disposition?", "doc_contains": "SOP-QA-014", "section_contains": "Disposition authority"}
+]

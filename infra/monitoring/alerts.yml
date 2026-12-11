@@ -1,0 +1,29 @@
+groups:
+  - name: kelvin-slo
+    rules:
+      - alert: ApiLatencyP95High          # SLO: p95 < 300 ms for /api over 30 days
+        expr: histogram_quantile(0.95, sum by (le) (rate(kelvin_http_request_seconds_bucket{route=~"/api/.*"}[5m]))) > 0.3
+        for: 10m
+        labels: { severity: page }
+        annotations: { summary: "API p95 latency above 300 ms", runbook: "docs/guides/incident-runbook.md#api-latency" }
+      - alert: ApiErrorRateHigh           # SLO: 99.5% non-5xx
+        expr: sum(rate(kelvin_http_request_seconds_count{status=~"5.."}[5m])) / sum(rate(kelvin_http_request_seconds_count[5m])) > 0.005
+        for: 10m
+        labels: { severity: page }
+        annotations: { runbook: "docs/guides/incident-runbook.md#api-errors" }
+      - alert: OutboxDeadLetters          # any dead-lettered write-back needs a human
+        expr: increase(kelvin_outbox_deliveries_total{outcome=~"permanent"}[15m]) > 0 or max(kelvin_circuit_open) > 0
+        labels: { severity: ticket }
+        annotations: { runbook: "docs/guides/incident-runbook.md#integration-failures" }
+      - alert: JobsFailing
+        expr: increase(kelvin_jobs_total{outcome="error"}[15m]) > 5
+        labels: { severity: ticket }
+        annotations: { runbook: "docs/guides/incident-runbook.md#worker-failures" }
+      - alert: LLMFallbackSpike
+        expr: increase(kelvin_llm_fallbacks_total[15m]) > 10
+        labels: { severity: ticket }
+        annotations: { runbook: "docs/guides/incident-runbook.md#llm-provider-outage" }
+      - alert: DataQualityRejectSpike
+        expr: sum(rate(kelvin_readings_rejected_total[30m])) / sum(rate(kelvin_readings_ingested_total[30m])) > 0.02
+        labels: { severity: ticket }
+        annotations: { runbook: "docs/guides/incident-runbook.md#data-quality" }

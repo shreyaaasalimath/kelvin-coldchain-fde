@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: kelvin-api, labels: { app: kelvin-api } }
+spec:
+  replicas: 2
+  strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  selector: { matchLabels: { app: kelvin-api } }
+  template:
+    metadata: { labels: { app: kelvin-api } }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 10001 }
+      containers:
+        - name: api
+          image: registry.local/kelvin-api:IMAGE_TAG
+          ports: [{ containerPort: 8000 }]
+          envFrom: [{ secretRef: { name: kelvin-secrets } }, { configMapRef: { name: kelvin-config } }]
+          readinessProbe: { httpGet: { path: /health/ready, port: 8000 }, periodSeconds: 10 }
+          livenessProbe: { httpGet: { path: /health/live, port: 8000 }, periodSeconds: 20 }
+          resources: { requests: { cpu: 250m, memory: 512Mi }, limits: { cpu: "1", memory: 1Gi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: {} }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: kelvin-api }
+spec: { selector: { app: kelvin-api }, ports: [{ port: 80, targetPort: 8000 }] }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: kelvin-api }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: kelvin-api }
+  minReplicas: 2
+  maxReplicas: 6
+  metrics: [{ type: Resource, resource: { name: cpu, target: { type: Utilization, averageUtilization: 60 } } }]

@@ -1,0 +1,14 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+.next/
+frontend/tsconfig.tsbuildinfo
+data/
+backend/models/*.joblib
+/tmp/
+*.log
+.terraform/
+*.tfstate*
+*.rdb

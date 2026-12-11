@@ -1,0 +1,11 @@
+{"title": "Kelvin overview", "schemaVersion": 39, "panels": [
+ {"type": "timeseries", "title": "API p50/p95/p99 (s)", "gridPos": {"x":0,"y":0,"w":12,"h":8}, "targets": [
+   {"expr": "histogram_quantile(0.5, sum by (le) (rate(kelvin_http_request_seconds_bucket[5m])))", "legendFormat": "p50"},
+   {"expr": "histogram_quantile(0.95, sum by (le) (rate(kelvin_http_request_seconds_bucket[5m])))", "legendFormat": "p95"},
+   {"expr": "histogram_quantile(0.99, sum by (le) (rate(kelvin_http_request_seconds_bucket[5m])))", "legendFormat": "p99"}]},
+ {"type": "timeseries", "title": "Assessments by recommendation", "gridPos": {"x":12,"y":0,"w":12,"h":8}, "targets": [{"expr": "sum by (recommendation) (rate(kelvin_cases_assessed_total[15m]))"}]},
+ {"type": "timeseries", "title": "Outbox deliveries by outcome", "gridPos": {"x":0,"y":8,"w":12,"h":8}, "targets": [{"expr": "sum by (adapter, outcome) (rate(kelvin_outbox_deliveries_total[5m]))"}]},
+ {"type": "stat", "title": "Open circuits", "gridPos": {"x":12,"y":8,"w":6,"h":8}, "targets": [{"expr": "sum(kelvin_circuit_open)"}]},
+ {"type": "timeseries", "title": "LLM cost (USD/h) & fallbacks", "gridPos": {"x":18,"y":8,"w":6,"h":8}, "targets": [{"expr": "sum(rate(kelvin_llm_cost_usd_total[1h]))*3600"}, {"expr": "sum(rate(kelvin_llm_fallbacks_total[1h]))*3600"}]},
+ {"type": "timeseries", "title": "Readings ingested vs rejected", "gridPos": {"x":0,"y":16,"w":24,"h":8}, "targets": [{"expr": "sum by (tenant) (rate(kelvin_readings_ingested_total[5m]))"}, {"expr": "sum by (tenant) (rate(kelvin_readings_rejected_total[5m]))"}]}
+]}

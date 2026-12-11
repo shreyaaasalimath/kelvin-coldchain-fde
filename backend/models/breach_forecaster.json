@@ -1,0 +1,1 @@
+{"version": "2026.12.06-2", "metrics": {"n_test": 549, "linear_baseline_mae_min": 22.28, "gbr_mae_min": 9.92, "linear_baseline_mae_on_breaching": 18.76, "gbr_mae_on_breaching": 9.63}}

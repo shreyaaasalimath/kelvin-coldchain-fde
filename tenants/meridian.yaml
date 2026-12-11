@@ -1,0 +1,36 @@
+# SIMULATED customer. Different schema, units, time zone, systems, rules and model policy than northwind.
+slug: meridian
+name: Meridian Specialty Pharmacy Network (simulated)
+timezone: America/Chicago
+ingestion:
+  source: csv_drop
+  temperature_unit: F
+  timestamp_mode: local_with_offset
+  sample_interval_minutes: 10
+  max_gap_minutes: 40
+  late_data_grace_minutes: 1440   # SFTP files can arrive up to 24h late
+  options:
+    drop_dir_env: KELVIN_DROP_DIR
+    column_map:                     # customer column -> canonical
+      Logger: logger_id
+      Reading Time: timestamp
+      Temp (F): temperature
+      Shipment: shipment_ref
+rules:
+  auto_release_minor: true
+  auto_release_max_minutes: 20
+  auto_release_min_ml_confidence: 0.95
+  require_mkt_within_range: false
+  artifact_discount_threshold: 0.9
+actions:
+  erp: { adapter: orderhub_rest, enabled: true }
+  quality: { adapter: jira, enabled: true }
+  notify: { adapter: slack, enabled: true }
+llm:
+  allowed_providers: [ollama, local]   # on-prem only: no external LLM egress
+  redact_pii: true
+  daily_budget_usd: 0.0
+features:
+  copilot: true
+  narrative_drafts: true
+  live_forecast: false

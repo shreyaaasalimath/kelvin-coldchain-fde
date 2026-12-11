@@ -1,0 +1,63 @@
+# Local full stack. `docker compose up --build` then open http://localhost:3000
+# NOTE: written and syntax-checked in the build sandbox; image builds were NOT run there (Docker Hub blocked).
+x-backend: &backend
+  build: { context: ., dockerfile: backend/Dockerfile }
+  env_file: .env.example
+  environment:
+    KELVIN_DATABASE_URL: postgresql+psycopg://kelvin_app:kelvin_app@postgres:5432/kelvin
+    KELVIN_ADMIN_DATABASE_URL: postgresql+psycopg://kelvin:kelvin@postgres:5432/kelvin
+    KELVIN_REDIS_URL: redis://redis:6379/0
+    KELVIN_MOCK_URL: http://mock-enterprise:9100
+    KELVIN_DATA_DIR: /app/data
+    KELVIN_DROP_DIR: /app/data/drop
+  volumes: ["kdata:/app/data", "kmodels:/app/backend/models"]   # named volumes: work with the non-root user on Linux
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_started }
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment: { POSTGRES_PASSWORD: postgres }
+    volumes: ["pgdata:/var/lib/postgresql/data", "./infra/db/bootstrap.sql:/docker-entrypoint-initdb.d/00-bootstrap.sql:ro"]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "postgres"], interval: 5s, retries: 10 }
+    ports: ["5432:5432"]
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+  migrate:
+    <<: *backend
+    command: ["sh", "-c", "alembic upgrade head && python scripts/generate_data.py --out /app/data && python -m kelvin.ml.train && python -m kelvin.seed"]
+    restart: "no"
+  api:
+    <<: *backend
+    ports: ["8000:8000"]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+  worker:
+    <<: *backend
+    command: ["python", "-m", "kelvin.worker"]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    # no HTTP port: health = can reach the database (the image's default probes :8000, which a worker doesn't serve)
+    healthcheck: { test: ["CMD", "python", "-c", "from kelvin.db import admin_engine; admin_engine().connect().close()"], interval: 30s, timeout: 5s }
+    deploy: { replicas: 2 }   # horizontal scaling: SKIP LOCKED leasing makes N workers safe
+  mock-enterprise:
+    <<: *backend
+    command: ["uvicorn", "mock_enterprise.app:app", "--host", "0.0.0.0", "--port", "9100", "--app-dir", "/app"]
+    ports: ["9100:9100"]
+    depends_on: []
+    healthcheck: { test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:9100/health')"], interval: 15s, timeout: 3s }
+  web:
+    build: { context: ., dockerfile: frontend/Dockerfile }
+    ports: ["3000:3000"]
+    depends_on: [api]
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    volumes: ["./infra/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro", "./infra/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro"]
+    ports: ["9090:9090"]
+  grafana:
+    image: grafana/grafana:12.1.0
+    environment: { GF_AUTH_ANONYMOUS_ENABLED: "true" }
+    volumes: ["./infra/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro",
+              "./infra/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro"]
+    ports: ["3001:3000"]
+volumes: { pgdata: {}, kdata: {}, kmodels: {} }

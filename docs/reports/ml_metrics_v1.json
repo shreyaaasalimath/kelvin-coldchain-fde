@@ -1,0 +1,69 @@
+{
+  "artifact_classifier": {
+    "dataset": {
+      "segments": 1900,
+      "artifact_share": 0.355,
+      "test_size": 570
+    },
+    "B0_threshold_only": {
+      "precision_artifact": 0.0,
+      "recall_artifact": 0.0,
+      "f1_artifact": 0.0,
+      "true_excursions_wrongly_discounted": 0,
+      "true_excursions_kept": 368,
+      "n": 570
+    },
+    "B1_agreement_heuristic": {
+      "precision_artifact": 0.8138,
+      "recall_artifact": 0.7574,
+      "f1_artifact": 0.7846,
+      "true_excursions_wrongly_discounted": 35,
+      "true_excursions_kept": 333,
+      "n": 570
+    },
+    "logistic_regression": {
+      "precision_artifact": 1.0,
+      "recall_artifact": 0.995,
+      "f1_artifact": 0.9975,
+      "true_excursions_wrongly_discounted": 0,
+      "true_excursions_kept": 368,
+      "n": 570,
+      "brier": 0.0031
+    },
+    "gbm@0.5": {
+      "precision_artifact": 1.0,
+      "recall_artifact": 0.995,
+      "f1_artifact": 0.9975,
+      "true_excursions_wrongly_discounted": 0,
+      "true_excursions_kept": 368,
+      "n": 570,
+      "brier": 0.0018
+    },
+    "gbm@0.9_operating_point": {
+      "precision_artifact": 1.0,
+      "recall_artifact": 0.995,
+      "f1_artifact": 0.9975,
+      "true_excursions_wrongly_discounted": 0,
+      "true_excursions_kept": 368,
+      "n": 570
+    },
+    "feature_importance": {
+      "rise_rate_c_per_min": 0.9457,
+      "other_logger_max_shift_c": 0.0303,
+      "peak_excess_c": 0.0119,
+      "fall_rate_c_per_min": 0.0073,
+      "corr_with_others": 0.0043,
+      "other_logger_agreement": 0.0003,
+      "duration_min": 0.0001,
+      "n_loggers": 0.0
+    }
+  },
+  "breach_forecaster": {
+    "n_test": 549,
+    "linear_baseline_mae_min": 22.28,
+    "gbr_mae_min": 9.92,
+    "linear_baseline_mae_on_breaching": 18.76,
+    "gbr_mae_on_breaching": 9.63
+  },
+  "version": "2026.12.06-1"
+}

@@ -1,0 +1,12 @@
+# Default-deny egress except DB, Redis, in-cluster Ollama and the customer's ERP/Jira/Slack proxies.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: kelvin-egress }
+spec:
+  podSelector: { matchExpressions: [{ key: app, operator: In, values: [kelvin-api, kelvin-worker] }] }
+  policyTypes: [Egress]
+  egress:
+    - to: [{ podSelector: { matchLabels: { app: postgres } } }, { podSelector: { matchLabels: { app: redis } } },
+           { podSelector: { matchLabels: { app: ollama } } }]
+    - to: [{ ipBlock: { cidr: 10.20.0.0/16 } }]   # customer integration proxy subnet
+    - ports: [{ port: 53, protocol: UDP }]

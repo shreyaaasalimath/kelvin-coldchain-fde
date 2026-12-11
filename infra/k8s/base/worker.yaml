@@ -1,0 +1,20 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: kelvin-worker }
+spec:
+  replicas: 2   # safe: jobs leased with FOR UPDATE SKIP LOCKED
+  selector: { matchLabels: { app: kelvin-worker } }
+  template:
+    metadata: { labels: { app: kelvin-worker } }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 10001 }
+      containers:
+        - name: worker
+          ports: [{ name: metrics, containerPort: 9101 }]
+          image: registry.local/kelvin-api:IMAGE_TAG
+          command: ["python", "-m", "kelvin.worker"]
+          envFrom: [{ secretRef: { name: kelvin-secrets } }, { configMapRef: { name: kelvin-config } }]
+          volumeMounts: [{ name: sftp-drop, mountPath: /data/drop, readOnly: true }, { name: tmp, mountPath: /tmp }]
+          resources: { requests: { cpu: 250m, memory: 512Mi }, limits: { cpu: "1", memory: 1Gi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+      volumes: [{ name: sftp-drop, persistentVolumeClaim: { claimName: meridian-sftp-drop } }, { name: tmp, emptyDir: {} }]

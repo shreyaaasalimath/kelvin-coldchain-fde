@@ -1,0 +1,32 @@
+# SIMULATED customer. Tenant manifest validated by kelvin.tenancy.manifest.TenantManifest
+slug: northwind
+name: Northwind Biologics (simulated)
+timezone: America/New_York
+ingestion:
+  source: logger_cloud          # adapter name in kelvin.ingestion.registry
+  temperature_unit: C
+  timestamp_mode: utc            # utc | local_with_offset
+  sample_interval_minutes: 5
+  max_gap_minutes: 20            # gap larger than this = evidence incomplete
+  late_data_grace_minutes: 120   # watermark = arrived_at + grace
+  options:
+    base_url_env: KELVIN_MOCK_URL
+    api_key_secret: NORTHWIND_LOGGER_API_KEY
+rules:
+  auto_release_minor: false      # QA insisted: no auto-release (see engagement doc)
+  auto_release_max_minutes: 0
+  auto_release_min_ml_confidence: 1.0
+  require_mkt_within_range: true
+  artifact_discount_threshold: 0.9
+actions:
+  erp: { adapter: erp_soap, enabled: true }
+  quality: { adapter: qms_rest, enabled: true }
+  notify: { adapter: teams, enabled: true }
+llm:
+  allowed_providers: [anthropic, openai, local]   # tried in order; local always last
+  redact_pii: true
+  daily_budget_usd: 25.0
+features:
+  copilot: true
+  narrative_drafts: true
+  live_forecast: true

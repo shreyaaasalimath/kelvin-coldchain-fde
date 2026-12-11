@@ -1,0 +1,11 @@
+resources: [../../base]
+namespace: kelvin-meridian
+images: [{ name: registry.local/kelvin-api, newTag: "1.0.0" }]
+configMapGenerator:
+  - name: kelvin-config
+    literals:
+      - KELVIN_ENV=prod
+      - KELVIN_ALLOW_DEV_LOGIN=false
+      - KELVIN_OLLAMA_URL=http://ollama.ai.svc:11434
+      - KELVIN_DROP_DIR=/data/drop
+      - KELVIN_ANTHROPIC_API_KEY=   # explicitly empty: on-prem policy, no external LLMs
