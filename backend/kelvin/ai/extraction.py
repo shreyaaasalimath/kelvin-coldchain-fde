@@ -89,7 +89,7 @@ async def extract_profile(sess: Session, m: TenantManifest, document: str) -> Ex
     out.accepted["bands"] = [b.model_dump() for b in bands]
     if REQUIRED <= set(out.accepted) and bands:
         try:
-            out.profile = StabilityProfileData(**{k: out.accepted[k] for k in SCALARS if k in out.accepted},
+            out.profile = StabilityProfileData(**{k: out.accepted[k] for k in SCALARS if k in out.accepted},  # type: ignore[arg-type]
                                                bands=bands, citations=citations)
         except ValidationError as e:
             out.rejected.append({"field": "*", "reason": f"inconsistent profile: {e.errors()[0]['msg']}"})

@@ -28,7 +28,7 @@ gate:
 bench:
 	cd backend && $(PY) -m bench.run_bench
 lint:
-	cd backend && ruff check kelvin tests evals bench ../mock_enterprise && bandit -q -r kelvin -ll
+	cd backend && ruff check kelvin tests evals bench ../mock_enterprise ../e2e && bandit -q -r kelvin -ll && mypy kelvin --ignore-missing-imports
 openapi:
 	cd backend && $(PY) -c "import json;from kelvin.api.main import app;open('../docs/architecture/openapi.json','w').write(json.dumps(app.openapi(),indent=1,sort_keys=True))"
 demo: data train seed ## then run `make mock`, `make worker`, `make api`, `make web` in separate terminals

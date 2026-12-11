@@ -198,3 +198,39 @@ def test_rule_change_activation_energy_changes_outcome():
 
 def test_api_reconcile_requires_admin(api):
     assert api.post("/api/v1/integrations/reconcile", headers=token(api, "dana.qa@northwind")).status_code == 403
+
+
+def test_worker_survives_job_row_deleted_mid_run(monkeypatch):
+    """Regression: if a failing job's row is gone (e.g. tenant offboarded), the worker records nothing and keeps going."""
+    from kelvin import worker
+
+    async def boom(m, payload):
+        with admin_session() as s:
+            s.delete(s.get(Job, job_id))
+        raise RuntimeError("handler failed after its job row was removed")
+
+    monkeypatch.setitem(worker.HANDLERS, "test_vanish", boom)
+    with admin_session() as s:
+        job = Job(tenant_id="northwind", kind="test_vanish", payload={}, status="running", attempts=1)
+        s.add(job)
+        s.flush()
+        job_id = job.id
+        s.expunge(job)
+    asyncio.run(worker.run_job(job))  # must not raise
+    with admin_session() as s:
+        assert s.get(Job, job_id) is None
+
+
+def test_dispatch_requires_a_decision():
+    """Regression: dispatching an undecided case is a programming error with a clear message, not a KeyError."""
+    m = get_manifest("northwind")
+    with tenant_session("northwind") as s:
+        c = s.execute(select(Case).where(Case.decision.is_(None))).scalars().first()
+        assert c is not None
+        try:
+            outbox.dispatch_decision(s, m, c, None)  # type: ignore[arg-type]
+        except ValueError as e:
+            assert "no decision" in str(e)
+        else:
+            raise AssertionError("expected ValueError")
+        s.rollback()

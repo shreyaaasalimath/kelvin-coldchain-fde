@@ -16,6 +16,7 @@ import json
 import shutil
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 from sqlalchemy import select, text
 
@@ -41,7 +42,7 @@ def onboard(m: TenantManifest, data_dir: Path) -> dict:
     with admin_session() as s:
         if not s.get(Tenant, m.slug):
             s.add(Tenant(slug=m.slug, name=m.name))
-    report = {"tenant": m.slug}
+    report: dict[str, Any] = {"tenant": m.slug}
     with tenant_session(m.slug) as s:
         for p in json.loads((d / "products.json").read_text()):
             if not s.execute(select(Product).where(Product.sku == p["sku"])).scalar_one_or_none():
@@ -84,8 +85,9 @@ def onboard(m: TenantManifest, data_dir: Path) -> dict:
                 continue
             res = asyncio.run(extract_profile(s, m, doc.text))
             ok = res.profile is not None
+            data = res.profile.model_dump() if res.profile is not None else {}
             sp = StabilityProfile(tenant_id=m.slug, sku=doc.sku, version=1, status="approved" if ok else "draft",
-                                  data=res.profile.model_dump() if ok else {}, source_document_id=doc.id,
+                                  data=data, source_document_id=doc.id,
                                   extraction=res.to_dict(), created_by=f"ai:{res.provider}",
                                   approved_by="bootstrap-qa (onboarding)" if ok else None, approved_at=now() if ok else None)
             s.add(sp)

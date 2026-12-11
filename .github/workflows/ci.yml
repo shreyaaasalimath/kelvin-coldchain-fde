@@ -20,6 +20,7 @@ jobs:
       - run: PGPASSWORD=postgres psql -h localhost -U postgres -f ../infra/db/bootstrap.sql
       - run: ruff check kelvin tests evals bench ../mock_enterprise ../e2e
       - run: bandit -q -r kelvin -ll
+      - run: mypy kelvin --ignore-missing-imports
       - run: pip-audit -r requirements.txt --progress-spinner off
       - run: python scripts/generate_data.py && python -m kelvin.ml.train
       - run: pytest -q

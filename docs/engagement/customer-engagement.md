@@ -66,7 +66,7 @@ Regional distributor of specialty drugs to 60 pharmacies. Different everything:
 | 4 | Infrastructure assessment | SOAP-only ERP, egress limits | `docs/architecture/architecture.md` §Constraints |
 | 5 | Data & integration assessment | Late USB data, multi-logger disagreement, unit/tz chaos | `docs/engagement/data-assessment.md` |
 | 6 | Feasibility | LLM only for extraction/narrative; decisions deterministic | ADR-0002 |
-| 7 | Proof of concept | Offline replay of 60 days of synthetic history | `scripts/replay_history.py`, eval report |
+| 7 | Proof of concept | Offline replay of 60 days of synthetic history | `backend/evals/run_evals.py` (replays the synthetic history through the pipeline), eval report |
 | 8 | Architecture proposal | Diagrams + ADRs | `docs/architecture/` |
 | 9 | Security & compliance review | Threat model, RLS, redaction | `docs/guides/security-threat-model.md` |
 | 10 | Pilot | Tenant `northwind` on synthetic data | `tenants/northwind.yaml` |

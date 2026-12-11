@@ -25,9 +25,9 @@ Resume point for future sessions. Last updated 2026-12-10.
 ## Verification record (final)
 | Check | Result |
 |---|---|
-| `pytest` (real Postgres + Redis) | **60 passed** (58 in the clean-copy run of 2026-12-06 + 2 flag tests added 2026-12-10) |
+| `pytest` (real Postgres + Redis) | **62 passed** (58 in the clean-copy run of 2026-12-06 + 2 flag tests added 2026-12-10 + 2 regression tests added 2026-12-11) |
 | Browser E2E (`pytest e2e`, Playwright + Chrome) | **5 passed** against the running stack |
-| `ruff`, `bandit -ll` | clean |
+| `ruff`, `bandit -ll`, `mypy` | clean (mypy added as a CI gate 2026-12-11 after fixing 31 type errors, two of which were real edge-case bugs) |
 | `pip-audit` | no known vulnerabilities (after FastAPI 0.165.2 / Starlette 1.10.0 upgrade) |
 | `npm audit --omit=dev` | **0 vulnerabilities** after upgrading to Next 16.5.1 / React 19.3.1 |
 | `tsc --noEmit`, `next build` | pass (main tree and clean copy) |
@@ -37,7 +37,7 @@ Resume point for future sessions. Last updated 2026-12-10.
 | Terraform | init, fmt, validate, `terraform test` (3 runs, mocked providers) pass; no `apply` |
 | Trivy | IaC 0 high/critical (1 annotated accepted risk); web image 0; API image 9 Debian OS packages, patched by `apt-get upgrade` in a normal build (mirror blocked here) |
 | GitHub Actions (first runs on GitHub, 2026-12-11) | all 6 jobs green: backend (lint, bandit, pip-audit, 60 tests, eval gate), frontend, infra (Terraform validate/test + Trivy config), e2e (5 browser tests), images (both images built incl. `apt-get upgrade`, Trivy: 0 fixable high/critical) |
-| Screenshots | `docs/screenshots/01–11` from the running app |
+| Screenshots | `docs/screenshots/` (01–11) from the running app |
 
 ## How to resume
 ```

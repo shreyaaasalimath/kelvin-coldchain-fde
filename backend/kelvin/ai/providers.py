@@ -12,6 +12,7 @@ import json
 import re
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
+from typing import Any
 
 import httpx
 
@@ -96,7 +97,7 @@ class OpenAIProvider(Provider):
 
     async def complete(self, task, prompt, variables, json_mode) -> Completion:
         s = get_settings()
-        body = {"model": s.openai_model, "messages": [{"role": "user", "content": prompt}]}
+        body: dict[str, Any] = {"model": s.openai_model, "messages": [{"role": "user", "content": prompt}]}
         if json_mode:
             body["response_format"] = {"type": "json_object"}
         async with httpx.AsyncClient(timeout=s.llm_timeout_s) as c:

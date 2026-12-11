@@ -25,7 +25,7 @@ router = APIRouter(tags=["operations"])
 @router.get("/integrations")
 async def integrations(p: Principal = Depends(require("case:read")), s: Session = Depends(db)):
     m = p.manifest
-    counts = {}
+    counts: dict[str, dict[str, int]] = {}
     for adapter, status, n in s.execute(select(OutboxMessage.adapter, OutboxMessage.status, func.count())
                                         .group_by(OutboxMessage.adapter, OutboxMessage.status)):
         counts.setdefault(adapter, {})[status] = n
@@ -40,7 +40,7 @@ async def integrations(p: Principal = Depends(require("case:read")), s: Session 
         t = getattr(m.actions, target)
         targets.append({"target": target, "adapter": t.adapter, "enabled": t.enabled, "mode": "simulated (mock_enterprise)",
                         "circuit": Breaker(f"{p.tenant}:{t.adapter}").state(), "outbox": counts.get(t.adapter, {})})
-    jobs = dict(s.execute(select(Job.status, func.count()).group_by(Job.status)).all())
+    jobs: dict[str, int] = {r[0]: r[1] for r in s.execute(select(Job.status, func.count()).group_by(Job.status))}
     return {"source": {"adapter": m.ingestion.source, "unit": m.ingestion.temperature_unit,
                        "timestamps": m.ingestion.timestamp_mode, "mode": "simulated (mock_enterprise / drop folder)"},
             "targets": targets, "mock_enterprise": reach, "jobs": jobs,

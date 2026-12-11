@@ -83,5 +83,5 @@ async def reconcile(sess: Session, m: TenantManifest, client: httpx.AsyncClient 
         if own:
             await client.aclose()
     for mm in mismatches:
-        audit(sess, m.slug, "system", "reconciliation.mismatch", "batch", mm["batch_no"], mm)
+        audit(sess, m.slug, "system", "reconciliation.mismatch", "batch", str(mm["batch_no"]), mm)
     return {"checked": len(batches), "mismatches": mismatches}

@@ -3,11 +3,13 @@ from __future__ import annotations
 
 import logging
 import sys
+from collections.abc import MutableMapping
+from typing import Any
 
 import structlog
 
 
-def _add_trace(_, __, event: dict) -> dict:
+def _add_trace(_: Any, __: str, event: MutableMapping[str, Any]) -> MutableMapping[str, Any]:
     try:
         from opentelemetry import trace
         ctx = trace.get_current_span().get_span_context()

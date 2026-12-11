@@ -53,7 +53,8 @@ async def run_job(job) -> None:
     except Exception as e:  # noqa: BLE001 — failure is recorded and retried, never crashes the worker
         with admin_session() as s:
             j = s.get(type(job), job.id)
-            queue.fail(s, j, f"{type(e).__name__}: {e}")
+            if j is not None:  # the row can be gone (e.g. tenant offboarded mid-run); nothing left to retry
+                queue.fail(s, j, f"{type(e).__name__}: {e}")
         JOBS.labels(job.kind, "error").inc()
         log.error("job_failed", kind=job.kind, tenant=job.tenant_id, job_id=job.id, error=str(e))
     finally:

@@ -44,6 +44,8 @@ def enqueue_action(sess: Session, m: TenantManifest, case: Case | None, target: 
 
 def dispatch_decision(sess: Session, m: TenantManifest, case: Case, batch: Batch) -> None:
     decision = case.decision
+    if decision is None:
+        raise ValueError(f"case {case.id} has no decision; nothing to dispatch")
     erp_status = ERP_STATUS_FOR[decision]
     a = case.assessment or {}
     minutes = round(sum(a.get("counted_band_minutes", {}).values()), 1)
@@ -131,8 +133,8 @@ def _update_case_statuses(sess: Session, msg_ids: set[str], tenant: str) -> None
         case = sess.get(Case, cid)
         if case is None or case.status not in (CaseStatus.ACTIONS_DISPATCHED, CaseStatus.ACTION_FAILED):
             continue
-        counts = dict(sess.execute(select(OutboxMessage.status, func.count()).where(OutboxMessage.case_id == cid)
-                                   .group_by(OutboxMessage.status)).all())
+        counts: dict[str, int] = {r[0]: r[1] for r in sess.execute(
+            select(OutboxMessage.status, func.count()).where(OutboxMessage.case_id == cid).group_by(OutboxMessage.status))}
         new = (CaseStatus.ACTION_FAILED if counts.get("dead") else
                CaseStatus.CLOSED if not counts.get("pending") else CaseStatus.ACTIONS_DISPATCHED)
         if new != case.status:

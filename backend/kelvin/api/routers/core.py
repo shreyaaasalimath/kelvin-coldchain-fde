@@ -59,9 +59,9 @@ def me(p: Principal = Depends(current_principal), s: Session = Depends(db)):
 
 @router.get("/dashboard", tags=["dashboard"])
 def dashboard(p: Principal = Depends(require("case:read")), s: Session = Depends(db)):
-    by_status = dict(s.execute(select(Case.status, func.count()).group_by(Case.status)).all())
-    by_rec = dict(s.execute(select(Case.recommendation, func.count()).where(Case.recommendation.isnot(None))
-                            .group_by(Case.recommendation)).all())
+    by_status: dict[str, int] = {r[0]: r[1] for r in s.execute(select(Case.status, func.count()).group_by(Case.status))}
+    by_rec: dict[str, int] = {r[0]: r[1] for r in s.execute(select(Case.recommendation, func.count()).where(Case.recommendation.isnot(None))
+                            .group_by(Case.recommendation))}
     open_statuses = ["PENDING_QA", "NEEDS_INVESTIGATION", "AWAITING_DATA"]
     value_held = s.execute(select(func.coalesce(func.sum(Case.value_at_risk_usd), 0))
                            .where(Case.status.in_(["PENDING_QA", "NEEDS_INVESTIGATION"]))).scalar()
@@ -69,16 +69,16 @@ def dashboard(p: Principal = Depends(require("case:read")), s: Session = Depends
                              .where(Case.decided_at.isnot(None), Case.decided_by.notlike("policy:%"))))
     overrides = sum(1 for r in decided if r.recommendation != r.decision)
     lat = sorted((r.decided_at - r.assessed_at).total_seconds() / 60 for r in decided if r.assessed_at)
-    dq_rejected = s.execute(select(func.count()).select_from(RejectedReading)).scalar()
-    readings = s.execute(select(func.count()).select_from(Reading)).scalar()
-    outbox = dict(s.execute(select(OutboxMessage.status, func.count()).group_by(OutboxMessage.status)).all())
+    dq_rejected = s.execute(select(func.count()).select_from(RejectedReading)).scalar() or 0
+    readings = s.execute(select(func.count()).select_from(Reading)).scalar() or 0
+    outbox: dict[str, int] = {r[0]: r[1] for r in s.execute(select(OutboxMessage.status, func.count()).group_by(OutboxMessage.status))}
     llm = s.execute(select(func.count(), func.coalesce(func.sum(LLMCall.cost_usd), 0))).one()
-    auto = by_status.get("AUTO_RELEASED", 0) + s.execute(select(func.count()).select_from(Case)
-                                                          .where(Case.decided_by.like("policy:%"))).scalar()
+    auto = by_status.get("AUTO_RELEASED", 0) + (s.execute(select(func.count()).select_from(Case)
+                                                           .where(Case.decided_by.like("policy:%"))).scalar() or 0)
     total = sum(by_status.values()) or 1
     return {
         "cases_by_status": by_status, "cases_by_recommendation": by_rec,
-        "open_cases": sum(by_status.get(x, 0) for x in open_statuses), "value_on_hold_usd": round(float(value_held), 2),
+        "open_cases": sum(by_status.get(x, 0) for x in open_statuses), "value_on_hold_usd": round(float(value_held or 0), 2),
         "human_decisions": len(decided), "override_rate": round(overrides / len(decided), 3) if decided else None,
         "median_minutes_assessment_to_decision": round(lat[len(lat) // 2], 1) if lat else None,
         "auto_released": auto, "human_intervention_rate": round(1 - (by_status.get("CLOSED", 0) + auto) / total, 3),

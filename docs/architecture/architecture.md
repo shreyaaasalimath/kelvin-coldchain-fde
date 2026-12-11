@@ -130,7 +130,7 @@ The LLM **never** calls write tools. It produces drafts (stability profile, narr
 
 ## 9. Deployment
 
-- **Local:** `docker compose up` (postgres, redis, api, worker, mock-enterprise, web, prometheus, grafana) — or `make dev` without Docker (documented, and the path verified in this build).
+- **Local:** `docker compose up` (postgres, redis, api, worker, mock-enterprise, web, prometheus, grafana) — or `make demo` plus `make mock`/`make worker`/`make api`/`make web` without Docker (documented, and the path verified in this build).
 - **AWS (Northwind):** Terraform — VPC, ALB, ECS Fargate services (api, worker, web), RDS Postgres (encrypted, Multi-AZ in prod), ElastiCache Redis (TLS), Secrets Manager, CloudWatch. Blue/green via ECS deployment circuit breaker with automatic rollback.
 - **On-prem k8s (Meridian):** kustomize base + overlay; Ollama in-cluster; no external egress.
 

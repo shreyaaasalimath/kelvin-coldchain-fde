@@ -5,6 +5,7 @@ import json
 from datetime import timedelta
 from functools import lru_cache
 from pathlib import Path
+from typing import Any
 
 import joblib
 import numpy as np
@@ -22,7 +23,7 @@ def model_path(name: str, models_dir: Path | None = None) -> Path:
 
 
 @lru_cache
-def load(name: str) -> tuple[object, dict] | None:
+def load(name: str) -> tuple[Any, dict] | None:
     p = model_path(name)
     meta_p = p.with_suffix(".json")
     if not p.exists() or not meta_p.exists():

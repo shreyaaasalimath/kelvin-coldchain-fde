@@ -58,12 +58,13 @@ class BudgetExceeded(Exception):
 
 
 def spent_today(sess: Session, tenant: str) -> float:
-    return float(sess.execute(select(func.coalesce(func.sum(LLMCall.cost_usd), 0.0))
-                              .where(LLMCall.tenant_id == tenant, LLMCall.at >= now() - timedelta(days=1))).scalar())
+    total = sess.execute(select(func.coalesce(func.sum(LLMCall.cost_usd), 0.0))
+                         .where(LLMCall.tenant_id == tenant, LLMCall.at >= now() - timedelta(days=1))).scalar()
+    return float(total or 0.0)
 
 
 def chain_for(m: TenantManifest, sess: Session) -> list[str]:
-    chain = list(m.llm.allowed_providers)
+    chain: list[str] = list(m.llm.allowed_providers)
     if m.llm.daily_budget_usd > 0 and spent_today(sess, m.slug) >= m.llm.daily_budget_usd:
         LLM_FALLBACKS.labels("paid", "budget").inc()
         chain = [p for p in chain if PROVIDERS[p].name in ("ollama", "local")]
