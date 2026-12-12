@@ -81,7 +81,8 @@ bearer = HTTPBearer(auto_error=False)
 
 
 def current_principal(request: Request, cred: HTTPAuthorizationCredentials | None = Depends(bearer)) -> Principal:
-    token = cred.credentials if cred else request.query_params.get("access_token")  # SSE can't set headers
+    # Header only: tokens in query strings end up in proxy and access logs. The web app streams SSE via fetch.
+    token = cred.credentials if cred else None
     if not token:
         raise HTTPException(401, "missing bearer token", headers={"WWW-Authenticate": "Bearer"})
     try:

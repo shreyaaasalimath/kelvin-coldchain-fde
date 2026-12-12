@@ -3,44 +3,45 @@ import { use, useCallback, useEffect, useMemo, useState } from "react";
 import { CartesianGrid, Legend, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { api, can, fmtDate, getUser, usd } from "@/lib/api";
 import { Badge, ErrorBox, Json, Section } from "@/components/ui";
+import { errMsg, type Assessment, type CaseDetail as Case, type Narrative } from "@/lib/types";
 
 const COLORS = ["#0284c7", "#f59e0b", "#10b981", "#8b5cf6"];
 const DECISIONS = ["RELEASE_WITH_DEVIATION", "QUARANTINE_INVESTIGATE", "REJECT"];
 
 export default function CaseDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const [c, setC] = useState<any>(null);
+  const [c, setC] = useState<Case | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [decision, setDecision] = useState("");
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
-  const [narr, setNarr] = useState<any>(null);
+  const [narr, setNarr] = useState<Narrative | null>(null);
   const user = getUser();
-  const load = useCallback(() => api(`/cases/${id}`).then((x) => { setC(x); setNarr(x.narrative); setDecision((d) => d || x.recommendation); }).catch((e) => setErr(e.message)), [id]);
-  useEffect(() => { load(); const h = (e: any) => e.detail?.case_id === id && load(); window.addEventListener("kelvin:update", h); return () => window.removeEventListener("kelvin:update", h); }, [id, load]);
+  const load = useCallback(() => api<Case>(`/cases/${id}`).then((x) => { setC(x); setNarr(x.narrative); setDecision((d) => d || (x.recommendation ?? "")); }).catch((e) => setErr(errMsg(e))), [id]);
+  useEffect(() => { load(); const h = (e: Event) => (e as CustomEvent<{ case_id?: string }>).detail?.case_id === id && load(); window.addEventListener("kelvin:update", h); return () => window.removeEventListener("kelvin:update", h); }, [id, load]);
 
   const chart = useMemo(() => {
     if (!c) return [];
-    const byTs = new Map<string, any>();
-    Object.entries(c.series as Record<string, any[]>).forEach(([lg, pts]) => pts.forEach((p) => {
+    const byTs = new Map<string, Record<string, string | number>>();
+    Object.entries(c.series).forEach(([lg, pts]) => pts.forEach((p) => {
       const k = p.ts.slice(0, 16); const row = byTs.get(k) ?? { ts: k }; row[lg] = p.t; byTs.set(k, row);
     }));
-    return [...byTs.values()].sort((a, b) => a.ts.localeCompare(b.ts));
+    return [...byTs.values()].sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
   }, [c]);
 
   async function submit() {
     setBusy(true); setErr(null);
     try {
-      await api(`/cases/${id}/decision`, { method: "POST", idempotencyKey: crypto.randomUUID(), body: JSON.stringify({ decision, comment, version: c.version }) });
+      await api(`/cases/${id}/decision`, { method: "POST", idempotencyKey: crypto.randomUUID(), body: JSON.stringify({ decision, comment, version: c?.version }) });
       await load();
-    } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
+    } catch (e) { setErr(errMsg(e)); } finally { setBusy(false); }
   }
   async function draft() {
     setBusy(true);
-    try { setNarr(await api(`/cases/${id}/narrative`, { method: "POST" })); } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
+    try { setNarr(await api<Narrative>(`/cases/${id}/narrative`, { method: "POST" })); } catch (e) { setErr(errMsg(e)); } finally { setBusy(false); }
   }
   if (!c) return err ? <ErrorBox error={err} /> : <div>Loading…</div>;
-  const a = c.assessment ?? {};
+  const a: Partial<Assessment> = c.assessment ?? {};
   const prof = c.profile?.data;
   const override = decision && decision !== c.recommendation;
 
@@ -62,7 +63,7 @@ export default function CaseDetail({ params }: { params: Promise<{ id: string }>
                 {prof && <ReferenceArea y1={prof.storage_min_c} y2={prof.storage_max_c} fill="#10b981" fillOpacity={0.07} />}
                 {prof && <ReferenceLine y={prof.storage_max_c} stroke="#ef4444" strokeDasharray="4 4" />}
                 {prof && <ReferenceLine y={prof.storage_min_c} stroke="#3b82f6" strokeDasharray="4 4" />}
-                {(a.events ?? []).map((e: any, i: number) => <ReferenceArea key={i} x1={e.start.slice(0, 16)} x2={e.end.slice(0, 16)} fill={e.counted ? "#f43f5e" : "#94a3b8"} fillOpacity={0.12} />)}
+                {(a.events ?? []).map((e, i) => <ReferenceArea key={i} x1={e.start.slice(0, 16)} x2={e.end.slice(0, 16)} fill={e.counted ? "#f43f5e" : "#94a3b8"} fillOpacity={0.12} />)}
                 {Object.keys(c.series).map((lg, i) => <Line key={lg} dataKey={lg} dot={false} stroke={COLORS[i % 4]} strokeWidth={1.5} isAnimationActive={false} />)}
               </LineChart></ResponsiveContainer></div>
             <p className="mt-2 text-xs text-slate-500">Green band = labelled storage range. Red shading = counted excursion; grey = attributed to sensor artifact by ML.</p>
@@ -76,7 +77,7 @@ export default function CaseDetail({ params }: { params: Promise<{ id: string }>
                 <div className="mt-1 text-xs text-slate-500">MKT {a.mkt_c ?? "—"} °C · model {c.ml_model_version ?? "none"} · profile v{c.profile?.version ?? "—"}</div></div>
             </div>
             <table className="mt-3 w-full text-sm"><thead><tr><th className="th">Event</th><th className="th">Loggers</th><th className="th">Peak / trough</th><th className="th">Artifact probability</th><th className="th">Counted</th></tr></thead>
-              <tbody className="divide-y">{(a.events ?? []).map((e: any, i: number) => (
+              <tbody className="divide-y">{(a.events ?? []).map((e, i) => (
                 <tr key={i}><td className="td text-xs">{fmtDate(e.start)} → {fmtDate(e.end)}</td><td className="td text-xs">{e.loggers.join(", ")}</td>
                   <td className="td">{e.peak_c} / {e.trough_c} °C</td>
                   <td className="td text-xs">{Object.entries(e.artifact_probabilities).map(([k, v]) => `${k}: ${v ?? "n/a"}`).join(" · ")}</td>
@@ -112,19 +113,19 @@ export default function CaseDetail({ params }: { params: Promise<{ id: string }>
             ) : <p className="text-sm text-slate-500">{c.status === "AWAITING_DATA" ? `Waiting for late logger data until ${fmtDate(c.watermark_at)}.` : "You do not have QA approver rights for this case."}</p>}
           </Section>
           <Section title="Write-back actions">
-            {c.actions.length ? c.actions.map((x: any) => (<div key={x.id} className="flex items-center justify-between border-b py-1 text-sm last:border-0"><span>{x.target} · {x.adapter}</span><span className="flex items-center gap-2"><Badge v={x.status} /><span className="text-xs text-slate-500">{x.attempts} tries</span></span></div>)) : <p className="text-sm text-slate-500">None yet.</p>}
+            {c.actions.length ? c.actions.map((x) => (<div key={x.id} className="flex items-center justify-between border-b py-1 text-sm last:border-0"><span>{x.target} · {x.adapter}</span><span className="flex items-center gap-2"><Badge v={x.status} /><span className="text-xs text-slate-500">{x.attempts} tries</span></span></div>)) : <p className="text-sm text-slate-500">None yet.</p>}
           </Section>
           <Section title="Batch chain of custody">
-            {c.legs.map((l: any) => (<div key={l.shipment_ref} className={`text-sm ${l.shipment_ref === c.shipment_ref ? "font-semibold" : ""}`}>Leg {l.leg_no}: {l.origin} → {l.destination}</div>))}
+            {c.legs.map((l) => (<div key={l.shipment_ref} className={`text-sm ${l.shipment_ref === c.shipment_ref ? "font-semibold" : ""}`}>Leg {l.leg_no}: {l.origin} → {l.destination}</div>))}
             <div className="mt-2 text-xs uppercase text-slate-500">Committed budget ledger</div>
-            {c.ledger.length ? c.ledger.map((e: any, i: number) => <div key={i} className="text-xs">{e.band}: {e.minutes} min ({e.shipment_ref})</div>) : <div className="text-xs text-slate-500">no committed consumption</div>}
+            {c.ledger.length ? c.ledger.map((e, i) => <div key={i} className="text-xs">{e.band}: {e.minutes} min ({e.shipment_ref})</div>) : <div className="text-xs text-slate-500">no committed consumption</div>}
           </Section>
           <Section title="Carrier note (untrusted)">
             {c.shipment.notes_flags?.injection ? <p className="text-sm text-amber-700">Withheld: matched prompt-injection patterns (score {c.shipment.notes_flags.injection_score}). Review in source system.</p>
               : <p className="text-sm">{c.shipment.notes || "—"}</p>}
-            {c.shipment.notes_flags?.pii?.length > 0 && <p className="text-xs text-slate-500">PII detected: {c.shipment.notes_flags.pii.join(", ")} (redacted before any LLM call)</p>}
+            {(c.shipment.notes_flags?.pii?.length ?? 0) > 0 && <p className="text-xs text-slate-500">PII detected: {c.shipment.notes_flags?.pii.join(", ")} (redacted before any LLM call)</p>}
           </Section>
-          <Section title="History">{c.history.map((h: any, i: number) => <div key={i} className="text-xs"><span className="text-slate-500">{fmtDate(h.at)}</span> · {h.actor} · <b>{h.action}</b></div>)}</Section>
+          <Section title="History">{c.history.map((h, i) => <div key={i} className="text-xs"><span className="text-slate-500">{fmtDate(h.at)}</span> · {h.actor} · <b>{h.action}</b></div>)}</Section>
         </div>
       </div>
     </>

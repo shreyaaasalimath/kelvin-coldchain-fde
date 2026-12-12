@@ -1,9 +1,9 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import clsx from "clsx";
-import { API, getToken, getUser, logout, type User } from "@/lib/api";
+import { ApiError, getUser, logout, sse, type User } from "@/lib/api";
 import { Simulated } from "./ui";
 
 const NAV = [
@@ -17,27 +17,44 @@ const NAV = [
   { href: "/settings", label: "Tenant settings", roles: [] },
 ];
 
+const noSubscribe = () => () => {};
+const readUserJson = () => (typeof window === "undefined" ? null : sessionStorage.getItem("kelvin_user"));
+
 export default function Shell({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  // sessionStorage only exists in the browser; the server snapshot is null, so the first client render matches SSR.
+  const userJson = useSyncExternalStore(noSubscribe, readUserJson, () => null);
+  const user = useMemo<User | null>(() => (userJson ? (JSON.parse(userJson) as User) : null), [userJson]);
   const [live, setLive] = useState<"connecting" | "live" | "offline">("connecting");
   const [toast, setToast] = useState<string | null>(null);
   const path = usePathname();
   const router = useRouter();
 
   useEffect(() => {
-    const u = getUser();
-    if (!u) { router.replace("/login"); return; }
-    setUser(u);
-    const es = new EventSource(`${API}/api/v1/stream?access_token=${encodeURIComponent(getToken() ?? "")}`);
-    es.addEventListener("hello", () => setLive("live"));
-    es.addEventListener("update", (e) => {
-      const d = JSON.parse((e as MessageEvent).data);
-      setToast(`${d.type}: ${d.status ?? d.decision ?? ""} ${d.case_id ? d.case_id.slice(0, 8) : ""}`);
-      window.dispatchEvent(new CustomEvent("kelvin:update", { detail: d }));
-      setTimeout(() => setToast(null), 4000);
-    });
-    es.onerror = () => setLive("offline");
-    return () => es.close();
+    if (!getUser()) { router.replace("/login"); return; }
+    // Live updates over fetch-based SSE so the token goes in the Authorization header, never in the URL.
+    const ctrl = new AbortController();
+    let retry = 1000;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const connect = () => {
+      sse("/stream", undefined, (ev, data) => {
+        if (ev === "hello") { setLive("live"); retry = 1000; }
+        if (ev === "update") {
+          const d = data as { type?: string; status?: string; decision?: string; case_id?: string };
+          setToast(`${d.type}: ${d.status ?? d.decision ?? ""} ${d.case_id ? d.case_id.slice(0, 8) : ""}`);
+          window.dispatchEvent(new CustomEvent("kelvin:update", { detail: d }));
+          setTimeout(() => setToast(null), 4000);
+        }
+      }, ctrl.signal)
+        .catch((e) => { if (e instanceof ApiError && e.status === 401) logout(); })
+        .finally(() => {
+          if (ctrl.signal.aborted) return;
+          setLive("offline");
+          timer = setTimeout(connect, retry);
+          retry = Math.min(retry * 2, 30000);
+        });
+    };
+    connect();
+    return () => { ctrl.abort(); clearTimeout(timer); };
   }, [router]);
 
   if (!user) return null;

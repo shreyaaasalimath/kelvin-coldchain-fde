@@ -31,10 +31,12 @@ class Settings(BaseSettings):
     jwks_url: str | None = None
     allow_dev_login: bool = True
     webhook_hmac_secret: str = "dev-webhook-secret"
+    # Browser origins allowed to call the API (JSON list in KELVIN_CORS_ORIGINS). Same-origin deployments need none.
+    cors_origins: list[str] = ["http://localhost:3000"]
 
     # LLM provider credentials (optional). Absent => provider reported unavailable.
     anthropic_api_key: str | None = None
-    anthropic_model: str = "claude-sonnet-4-5"
+    anthropic_model: str = "claude-sonnet-5-5"
     openai_api_key: str | None = None
     openai_model: str = "gpt-4.1-mini"
     ollama_url: str = "http://localhost:11434"
@@ -47,11 +49,18 @@ class Settings(BaseSettings):
     otel_exporter_endpoint: str | None = None
 
     def assert_safe_for_env(self) -> None:
-        if self.env == "prod":
-            if self.jwt_secret.startswith("dev-") and not self.jwks_url:
-                raise RuntimeError("Refusing to start in prod with the dev JWT secret")
-            if self.allow_dev_login:
-                raise RuntimeError("Dev login must be disabled in prod")
+        """Refuse to start outside dev with any dev default secret or the dev login enabled."""
+        if self.env == "dev":
+            return
+        problems = []
+        if self.jwt_secret.startswith("dev-") and not self.jwks_url:
+            problems.append("dev JWT secret without OIDC (set KELVIN_JWKS_URL or KELVIN_JWT_SECRET)")
+        if self.webhook_hmac_secret.startswith("dev-"):
+            problems.append("dev webhook HMAC secret (set KELVIN_WEBHOOK_HMAC_SECRET)")
+        if self.allow_dev_login:
+            problems.append("dev login enabled (set KELVIN_ALLOW_DEV_LOGIN=false)")
+        if problems:
+            raise RuntimeError(f"Refusing to start in {self.env}: " + "; ".join(problems))
 
 
 @lru_cache

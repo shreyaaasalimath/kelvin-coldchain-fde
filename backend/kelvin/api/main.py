@@ -26,8 +26,8 @@ log = structlog.get_logger()
 
 app = FastAPI(title="Kelvin API", version="1.0.0", docs_url="/api/docs", openapi_url="/api/openapi.json",
               description="Cold-chain excursion disposition platform. All customer data in this deployment is SIMULATED.")
-app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000"], allow_methods=["*"], allow_headers=["*"],
-                   allow_credentials=False)
+app.add_middleware(CORSMiddleware, allow_origins=get_settings().cors_origins, allow_methods=["*"],
+                   allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "Accept"], allow_credentials=False)
 setup_tracing(app)
 
 

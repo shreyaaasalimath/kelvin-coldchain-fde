@@ -111,7 +111,7 @@ Run it: `make data train seed`, then `make mock`, `make worker`, `make api`, `ma
 ## 10. Frontend — `frontend/`
 1. **What:** Next.js app: dashboard, cases, evidence, approvals, knowledge, integrations, audit, evals, settings.
 2. **Why:** QA must trust the evidence quickly.
-3. **Internals:** client components call `lib/api.ts`; SSE via `EventSource`; the decision form sends an `Idempotency-Key` and the case `version`.
+3. **Internals:** client components call `lib/api.ts`; SSE over `fetch` (so the token goes in the `Authorization` header, never the URL); the decision form sends an `Idempotency-Key` and the case `version`.
 4. **Talks to:** API only.
 5. **Failure:** 401 → logout; SSE offline badge; errors shown inline.
 6. **Debug:** browser network tab; `npm run typecheck`.

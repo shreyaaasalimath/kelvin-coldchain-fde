@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { api, setSession } from "@/lib/api";
+import { api, setSession, type User } from "@/lib/api";
+import { errMsg } from "@/lib/types";
 import { ErrorBox } from "@/components/ui";
 
 type DevUser = { username: string; tenant: string; roles: string[]; name: string };
@@ -10,15 +11,15 @@ export default function Login() {
   const [users, setUsers] = useState<DevUser[]>([]);
   const [err, setErr] = useState<string | null>(null);
   const router = useRouter();
-  useEffect(() => { api<DevUser[]>("/auth/dev-users").then(setUsers).catch((e) => setErr(String(e.message))); }, []);
+  useEffect(() => { api<DevUser[]>("/auth/dev-users").then(setUsers).catch((e) => setErr(errMsg(e))); }, []);
   async function login(username: string) {
     try {
-      const r = await api<{ access_token: string; user: any }>("/auth/dev-login", { method: "POST", body: JSON.stringify({ username }) });
+      const r = await api<{ access_token: string; user: User }>("/auth/dev-login", { method: "POST", body: JSON.stringify({ username }) });
       setSession(r.access_token, r.user);
-      const me = await api("/me");
+      const me = await api<User>("/me");
       setSession(r.access_token, me);
       router.push("/dashboard");
-    } catch (e: any) { setErr(e.message); }
+    } catch (e) { setErr(errMsg(e)); }
   }
   return (
     <div className="mx-auto mt-20 max-w-xl space-y-4">

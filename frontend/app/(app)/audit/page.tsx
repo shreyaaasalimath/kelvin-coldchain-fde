@@ -2,18 +2,19 @@
 import { useEffect, useState } from "react";
 import { api, fmtDate } from "@/lib/api";
 import { ErrorBox, Section } from "@/components/ui";
+import { errMsg, type AuditRow, type AuditVerify } from "@/lib/types";
 
 export default function Audit() {
-  const [rows, setRows] = useState<any[]>([]);
-  const [v, setV] = useState<any>(null);
+  const [rows, setRows] = useState<AuditRow[]>([]);
+  const [v, setV] = useState<AuditVerify | null>(null);
   const [filter, setFilter] = useState("");
   const [err, setErr] = useState<string | null>(null);
-  useEffect(() => { api(`/audit?limit=200${filter ? `&entity_id=${filter}` : ""}`).then(setRows).catch((e) => setErr(e.message)); }, [filter]);
+  useEffect(() => { api<AuditRow[]>(`/audit?limit=200${filter ? `&entity_id=${encodeURIComponent(filter)}` : ""}`).then(setRows).catch((e) => setErr(errMsg(e))); }, [filter]);
   return (
     <>
       <h1 className="text-2xl font-bold text-ink">Audit log</h1>
       <ErrorBox error={err} />
-      <Section title="Integrity" right={<button className="btn-ghost" onClick={() => api("/audit/verify").then(setV)}>Verify hash chain</button>}>
+      <Section title="Integrity" right={<button className="btn-ghost" onClick={() => api<AuditVerify>("/audit/verify").then(setV).catch((e) => setErr(errMsg(e)))}>Verify hash chain</button>}>
         {v ? <p className={v.chain_valid ? "text-emerald-700" : "text-rose-700"}>{v.chain_valid ? `✓ ${v.events} events, chain intact` : `✗ chain broken at event ${v.first_invalid_id}`}</p> : <p className="text-sm text-slate-500">Each event stores the SHA-256 of the previous event; editing any row breaks verification. The app database role cannot UPDATE or DELETE audit rows.</p>}
       </Section>
       <div className="card p-0">

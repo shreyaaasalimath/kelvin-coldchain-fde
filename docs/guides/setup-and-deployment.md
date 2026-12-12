@@ -13,7 +13,7 @@ make web       # terminal 4: http://localhost:3000  → sign in as dana.qa@north
 cd backend && python -m scripts.simulate_live        # optional: stream an in-transit shipment for /live
 make test && make evals && make gate && make bench
 ```
-Verified in the build sandbox: `make test` (60 passed), `make e2e` (5 browser tests passed; set `CHROME=/path/to/chrome` if Playwright's own Chromium is unavailable), `make evals`, `make gate` (PASS), `make bench`, `next build`.
+Verified in the build sandbox: `make test` (73 passed), `make e2e` (7 browser tests passed; set `CHROME=/path/to/chrome` if Playwright's own Chromium is unavailable), `make evals`, `make gate` (PASS), `make bench`, `next build`.
 
 ## B. Docker Compose (verified 2026-12-10)
 `docker compose up --build` → web :3000, API :8000, Grafana :3001 (dashboard "Kelvin overview" + Prometheus data source are provisioned), Prometheus :9090 (scrapes the API and every worker replica).

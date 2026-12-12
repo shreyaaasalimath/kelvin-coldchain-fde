@@ -155,7 +155,7 @@ class Case(Base):
     version: Mapped[int] = mapped_column(Integer, default=1)  # optimistic locking
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
-    __table_args__ = (UniqueConstraint("tenant_id", "shipment_ref"),)
+    __table_args__ = (UniqueConstraint("tenant_id", "shipment_ref"), Index("ix_cases_tenant_status", "tenant_id", "status"))
 
 
 class BudgetLedgerEntry(Base):

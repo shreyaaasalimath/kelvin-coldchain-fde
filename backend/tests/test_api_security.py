@@ -1,4 +1,5 @@
 """API, RBAC, multi-tenant isolation (app + RLS), HITL decisions, idempotency, audit chain."""
+import json
 import uuid
 
 import pytest
@@ -37,19 +38,22 @@ def test_cross_tenant_access_is_invisible(api):
 
 def test_rls_enforced_at_database_level():
     eng = create_engine(get_settings().database_url)  # kelvin_app role
-    with eng.begin() as c:
-        c.execute(text("SELECT set_config('app.tenant_id', 'northwind', true)"))
-        tenants = {r[0] for r in c.execute(text("SELECT DISTINCT tenant_id FROM cases"))}
-        assert tenants == {"northwind"}
-        with pytest.raises(Exception):  # WITH CHECK blocks writing rows for another tenant
-            c.execute(text("INSERT INTO audit_events (tenant_id, actor, action, entity, entity_id, data, prev_hash, hash, at) "
-                           "VALUES ('meridian','x','x','x','x','{}','x','x', now())"))
-    with eng.begin() as c:  # no tenant set → nothing visible
-        assert c.execute(text("SELECT count(*) FROM cases")).scalar() == 0
-    with eng.begin() as c:  # audit log is append-only for the app role
-        c.execute(text("SELECT set_config('app.tenant_id', 'northwind', true)"))
-        with pytest.raises(Exception):
-            c.execute(text("DELETE FROM audit_events"))
+    try:
+        with eng.begin() as c:
+            c.execute(text("SELECT set_config('app.tenant_id', 'northwind', true)"))
+            tenants = {r[0] for r in c.execute(text("SELECT DISTINCT tenant_id FROM cases"))}
+            assert tenants == {"northwind"}
+            with pytest.raises(Exception):  # WITH CHECK blocks writing rows for another tenant
+                c.execute(text("INSERT INTO audit_events (tenant_id, actor, action, entity, entity_id, data, prev_hash, hash, at) "
+                               "VALUES ('meridian','x','x','x','x','{}','x','x', now())"))
+        with eng.begin() as c:  # no tenant set → nothing visible
+            assert c.execute(text("SELECT count(*) FROM cases")).scalar() == 0
+        with eng.begin() as c:  # audit log is append-only for the app role
+            c.execute(text("SELECT set_config('app.tenant_id', 'northwind', true)"))
+            with pytest.raises(Exception):
+                c.execute(text("DELETE FROM audit_events"))
+    finally:
+        eng.dispose()
 
 
 def test_decision_flow_conflict_override_and_idempotency(api, mock_state):
@@ -86,10 +90,19 @@ def test_audit_chain_verifies_and_detects_tampering(api):
     h = token(api, "alex.audit@northwind")
     assert api.get("/api/v1/audit/verify", headers=h).json()["chain_valid"] is True
     eng = create_engine(get_settings().admin_database_url)
-    with eng.begin() as c:
-        c.execute(text("UPDATE audit_events SET data = '{\"tampered\": true}' WHERE id = (SELECT min(id) FROM audit_events WHERE tenant_id='northwind')"))
-    v = api.get("/api/v1/audit/verify", headers=h).json()
-    assert v["chain_valid"] is False and v["first_invalid_id"] is not None
+    try:
+        with eng.begin() as c:
+            first_id, original = c.execute(text("SELECT id, data FROM audit_events WHERE tenant_id='northwind' "
+                                                "ORDER BY id LIMIT 1")).one()
+            c.execute(text("UPDATE audit_events SET data = '{\"tampered\": true}' WHERE id = :i"), {"i": first_id})
+        v = api.get("/api/v1/audit/verify", headers=h).json()
+        assert v["chain_valid"] is False and v["first_invalid_id"] is not None
+    finally:  # restore so later tests see an intact chain
+        with eng.begin() as c:
+            c.execute(text("UPDATE audit_events SET data = CAST(:d AS jsonb) WHERE id = :i"),
+                      {"d": json.dumps(original), "i": first_id})
+        eng.dispose()
+    assert api.get("/api/v1/audit/verify", headers=h).json()["chain_valid"] is True
 
 
 def test_profile_four_eyes_rule(api):

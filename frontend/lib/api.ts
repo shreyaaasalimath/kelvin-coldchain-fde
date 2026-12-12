@@ -18,14 +18,15 @@ export function getUser(): User | null {
 }
 export function logout() {
   sessionStorage.clear();
-  window.location.href = "/login";
+  // Full page load on purpose: it drops all in-memory state of the signed-out session.
+  window.location.replace("/login");
 }
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
 
-export async function api<T = any>(path: string, init: RequestInit & { idempotencyKey?: string } = {}): Promise<T> {
+export async function api<T = unknown>(path: string, init: RequestInit & { idempotencyKey?: string } = {}): Promise<T> {
   const headers: Record<string, string> = { "Content-Type": "application/json", ...(init.headers as Record<string, string>) };
   const t = getToken();
   if (t) headers.Authorization = `Bearer ${t}`;
@@ -40,10 +41,18 @@ export async function api<T = any>(path: string, init: RequestInit & { idempoten
   return r.json() as Promise<T>;
 }
 
-/** Server-sent events (POST supported via fetch streaming, used by the copilot). */
-export async function sse(path: string, body: unknown, onEvent: (event: string, data: any) => void) {
+/** Server-sent events over fetch, so the token travels in the Authorization header (never in the URL). */
+export async function sse(
+  path: string,
+  body: unknown,
+  onEvent: (event: string, data: unknown) => void,
+  signal?: AbortSignal,
+) {
+  const headers: Record<string, string> = { Authorization: `Bearer ${getToken() ?? ""}`, Accept: "text/event-stream" };
+  if (body !== undefined) headers["Content-Type"] = "application/json";
   const r = await fetch(`${API}/api/v1${path}`, {
-    method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` }, body: JSON.stringify(body),
+    method: body === undefined ? "GET" : "POST", headers, signal,
+    body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (!r.ok || !r.body) throw new ApiError(r.status, await r.text());
   const reader = r.body.getReader();

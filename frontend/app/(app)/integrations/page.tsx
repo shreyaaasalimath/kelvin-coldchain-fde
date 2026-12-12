@@ -2,17 +2,18 @@
 import { useEffect, useState } from "react";
 import { api, can, fmtDate, getUser } from "@/lib/api";
 import { Badge, ErrorBox, Json, Section } from "@/components/ui";
+import { errMsg, type Integrations as IntegrationsData, type OutboxRow, type ReconcileResult } from "@/lib/types";
 
 export default function Integrations() {
-  const [d, setD] = useState<any>(null);
-  const [dead, setDead] = useState<any[]>([]);
-  const [recon, setRecon] = useState<any>(null);
+  const [d, setD] = useState<IntegrationsData | null>(null);
+  const [dead, setDead] = useState<OutboxRow[]>([]);
+  const [recon, setRecon] = useState<ReconcileResult | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const user = getUser();
-  const load = () => { api("/integrations").then(setD).catch((e) => setErr(e.message)); api("/outbox?status=dead").then(setDead).catch(() => {}); };
+  const load = () => { api<IntegrationsData>("/integrations").then(setD).catch((e) => setErr(errMsg(e))); api<OutboxRow[]>("/outbox?status=dead").then(setDead).catch(() => {}); };
   useEffect(() => { load(); const t = setInterval(load, 5000); return () => clearInterval(t); }, []);
-  const replay = async (id: string) => { try { await api(`/outbox/${id}/replay`, { method: "POST" }); load(); } catch (e: any) { setErr(e.message); } };
-  const reconcile = async () => { try { setRecon(await api("/integrations/reconcile", { method: "POST" })); } catch (e: any) { setErr(e.message); } };
+  const replay = async (id: string) => { try { await api(`/outbox/${id}/replay`, { method: "POST" }); load(); } catch (e) { setErr(errMsg(e)); } };
+  const reconcile = async () => { try { setRecon(await api<ReconcileResult>("/integrations/reconcile", { method: "POST" })); } catch (e) { setErr(errMsg(e)); } };
   if (!d) return err ? <ErrorBox error={err} /> : <div>Loading…</div>;
   return (
     <>
@@ -20,7 +21,7 @@ export default function Integrations() {
       <ErrorBox error={err} />
       <div className="grid gap-4 lg:grid-cols-4">
         <Section title="Inbound source"><div className="text-sm"><b>{d.source.adapter}</b><div>units {d.source.unit} · {d.source.timestamps}</div><div className="text-xs text-amber-700">{d.source.mode}</div></div></Section>
-        {d.targets.map((t: any) => (
+        {d.targets.map((t) => (
           <Section key={t.target} title={`${t.target} → ${t.adapter}`}>
             <div className="space-y-1 text-sm"><div>circuit: <Badge v={t.circuit} /></div><div className="text-xs">{Object.entries(t.outbox).map(([k, v]) => `${v} ${k}`).join(" · ") || "no messages"}</div><div className="text-xs text-amber-700">{t.mode}</div></div>
           </Section>))}

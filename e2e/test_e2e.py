@@ -56,6 +56,21 @@ def pending_case(user: str, rec: str) -> dict:
     return items[-1]
 
 
+def test_live_stream_connects_without_token_in_url(page: Page):
+    """The shell's SSE stream authenticates with the Authorization header; no request URL carries the token."""
+    urls: list[str] = []
+    page.on("request", lambda r: urls.append(r.url))
+    login(page, "dana.qa@northwind")
+    expect(page.get_by_text("live updates")).to_be_visible(timeout=10_000)
+    assert any("/api/v1/stream" in u for u in urls)
+    assert not any("access_token=" in u for u in urls)
+
+
+def test_api_rejects_token_in_query_string():
+    t = api_token("dana.qa@northwind")["Authorization"].split()[1]
+    assert httpx.get(f"{API}/api/v1/me", params={"access_token": t}).status_code == 401
+
+
 def test_qa_signs_decision_and_writeback_reaches_all_systems(page: Page):
     case = pending_case("dana.qa@northwind", "RELEASE_WITH_DEVIATION")
     login(page, "dana.qa@northwind")

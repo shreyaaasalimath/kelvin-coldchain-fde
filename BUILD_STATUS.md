@@ -25,9 +25,9 @@ Resume point for future sessions. Last updated 2026-12-10.
 ## Verification record (final)
 | Check | Result |
 |---|---|
-| `pytest` (real Postgres + Redis) | **62 passed** (58 in the clean-copy run of 2026-12-06 + 2 flag tests added 2026-12-10 + 2 regression tests added 2026-12-11) |
-| Browser E2E (`pytest e2e`, Playwright + Chrome) | **5 passed** against the running stack |
-| `ruff`, `bandit -ll`, `mypy` | clean (mypy added as a CI gate 2026-12-11 after fixing 31 type errors, two of which were real edge-case bugs) |
+| `pytest` (real Postgres + Redis) | **73 passed**, no warnings (58 in the clean-copy run of 2026-12-06; flag, regression and config-safety tests added 2026-12-10 to 12-12) |
+| Browser E2E (`pytest e2e`, Playwright + Chrome) | **7 passed** against the running stack (2 added 2026-12-12: live stream authenticates by header; API rejects tokens in URLs) |
+| `ruff`, `bandit -ll`, `mypy`, `alembic check`, frontend `eslint` (Next.js rules) | clean (mypy added as a CI gate 2026-12-11 after fixing 31 type errors, two of which were real edge-case bugs) |
 | `pip-audit` | no known vulnerabilities (after FastAPI 0.165.2 / Starlette 1.10.0 upgrade) |
 | `npm audit --omit=dev` | **0 vulnerabilities** after upgrading to Next 16.5.1 / React 19.3.1 |
 | `tsc --noEmit`, `next build` | pass (main tree and clean copy) |

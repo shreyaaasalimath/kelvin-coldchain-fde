@@ -2,36 +2,37 @@
 import { useEffect, useState } from "react";
 import { api, can, fmtDate, getUser, sse } from "@/lib/api";
 import { Badge, ErrorBox, Json, Section } from "@/components/ui";
+import { errMsg, type Doc, type ExtractResult, type Profile, type Source } from "@/lib/types";
 
 export default function Knowledge() {
-  const [docs, setDocs] = useState<any[]>([]);
-  const [profiles, setProfiles] = useState<any[]>([]);
+  const [docs, setDocs] = useState<Doc[]>([]);
+  const [profiles, setProfiles] = useState<Profile[]>([]);
   const [q, setQ] = useState("What happens if the product freezes?");
   const [answer, setAnswer] = useState("");
-  const [sources, setSources] = useState<any[]>([]);
+  const [sources, setSources] = useState<Source[]>([]);
   const [provider, setProvider] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const user = getUser();
-  const load = () => { api("/documents").then(setDocs).catch((e) => setErr(e.message)); api("/stability-profiles").then(setProfiles).catch(() => {}); };
+  const load = () => { api<Doc[]>("/documents").then(setDocs).catch((e) => setErr(errMsg(e))); api<Profile[]>("/stability-profiles").then(setProfiles).catch(() => {}); };
   useEffect(load, []);
 
   async function ask() {
     setAnswer(""); setSources([]); setErr(null);
     try {
       await sse("/ask", { question: q }, (ev, data) => {
-        if (ev === "sources") setSources(data);
-        if (ev === "token") { setAnswer((a) => a + data.text); setProvider(data.provider); }
+        if (ev === "sources") setSources(data as Source[]);
+        if (ev === "token") { const tk = data as { text: string; provider: string }; setAnswer((a) => a + tk.text); setProvider(tk.provider); }
       });
-    } catch (e: any) { setErr(e.message); }
+    } catch (e) { setErr(errMsg(e)); }
   }
   async function extract(id: string) {
-    try { const r = await api(`/documents/${id}/extract-profile`, { method: "POST" }); setMsg(`Draft v${r.version} created by ${r.provider} — complete: ${r.complete}, abstained: ${r.abstained.join(", ") || "none"}`); load(); }
-    catch (e: any) { setErr(e.message); }
+    try { const r = await api<ExtractResult>(`/documents/${id}/extract-profile`, { method: "POST" }); setMsg(`Draft v${r.version} created by ${r.provider} — complete: ${r.complete}, abstained: ${r.abstained.join(", ") || "none"}`); load(); }
+    catch (e) { setErr(errMsg(e)); }
   }
   async function approve(id: string) {
     try { await api(`/stability-profiles/${id}/approve`, { method: "POST" }); setMsg("Approved. Open cases are being re-assessed against the new profile."); load(); }
-    catch (e: any) { setErr(e.message); }
+    catch (e) { setErr(errMsg(e)); }
   }
   return (
     <>
@@ -47,7 +48,7 @@ export default function Knowledge() {
           <tbody className="divide-y">{profiles.map((p) => (
             <tr key={p.id}><td className="td">{p.sku}</td><td className="td">v{p.version}</td><td className="td"><Badge v={p.status === "approved" ? "CLOSED" : p.status === "draft" ? "PENDING_QA" : "AWAITING_DATA"} /> {p.status}</td>
               <td className="td text-xs">{p.created_by}</td><td className="td text-xs">{p.approved_by ?? "—"}<div>{fmtDate(p.approved_at)}</div></td>
-              <td className="td text-xs">{(p.data?.bands ?? []).map((b: any) => `${b.name}: ${b.max_cumulative_minutes}m`).join(" · ") || <span className="text-rose-600">incomplete: {(p.extraction?.abstained ?? []).join(", ")}</span>}</td>
+              <td className="td text-xs">{(p.data?.bands ?? []).map((b) => `${b.name}: ${b.max_cumulative_minutes}m`).join(" · ") || <span className="text-rose-600">incomplete: {(p.extraction?.abstained ?? []).join(", ")}</span>}</td>
               <td className="td">{p.status === "draft" && can(user, "qa_approver") && <button className="btn-primary" onClick={() => approve(p.id)}>Approve</button>}</td></tr>))}
           </tbody></table>
       </Section>

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api, fmtDate, usd } from "@/lib/api";
 import { Badge, ErrorBox } from "@/components/ui";
+import { errMsg, type CaseSummary } from "@/lib/types";
 
 const STATUSES = ["", "PENDING_QA", "NEEDS_INVESTIGATION", "AWAITING_DATA", "ACTIONS_DISPATCHED", "ACTION_FAILED", "AUTO_RELEASED", "CLOSED"];
 const RECS = ["", "RELEASE", "RELEASE_WITH_DEVIATION", "QUARANTINE_INVESTIGATE", "REJECT"];
@@ -12,14 +13,14 @@ export default function Cases() {
   const [rec, setRec] = useState("");
   const [q, setQ] = useState("");
   const [page, setPage] = useState(0);
-  const [data, setData] = useState<{ total: number; items: any[] } | null>(null);
+  const [data, setData] = useState<{ total: number; items: CaseSummary[] } | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
     const p = new URLSearchParams({ limit: "25", offset: String(page * 25) });
     if (status) p.set("status", status);
     if (rec) p.set("recommendation", rec);
     if (q) p.set("q", q);
-    api(`/cases?${p}`).then(setData).catch((e) => setErr(e.message));
+    api<{ total: number; items: CaseSummary[] }>(`/cases?${p}`).then(setData).catch((e) => setErr(errMsg(e)));
   }, [status, rec, q, page]);
   return (
     <>

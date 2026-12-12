@@ -4,14 +4,15 @@ import Link from "next/link";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { api, usd } from "@/lib/api";
 import { Badge, ErrorBox, Section, Stat } from "@/components/ui";
+import { errMsg, type CaseSummary, type Dashboard as DashboardData } from "@/lib/types";
 
 export default function Dashboard() {
-  const [d, setD] = useState<any>(null);
-  const [top, setTop] = useState<any[]>([]);
+  const [d, setD] = useState<DashboardData | null>(null);
+  const [top, setTop] = useState<CaseSummary[]>([]);
   const [err, setErr] = useState<string | null>(null);
   const load = () => {
-    api("/dashboard").then(setD).catch((e) => setErr(e.message));
-    api("/cases?status=PENDING_QA,NEEDS_INVESTIGATION&limit=8").then((r) => setTop(r.items)).catch(() => {});
+    api<DashboardData>("/dashboard").then(setD).catch((e) => setErr(errMsg(e)));
+    api<{ items: CaseSummary[] }>("/cases?status=PENDING_QA,NEEDS_INVESTIGATION&limit=8").then((r) => setTop(r.items)).catch(() => {});
   };
   useEffect(() => { load(); const h = () => load(); window.addEventListener("kelvin:update", h); return () => window.removeEventListener("kelvin:update", h); }, []);
   if (err) return <ErrorBox error={err} />;

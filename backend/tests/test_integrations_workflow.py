@@ -234,3 +234,17 @@ def test_dispatch_requires_a_decision():
         else:
             raise AssertionError("expected ValueError")
         s.rollback()
+
+
+def test_api_reconcile_reports_unreachable_erp_as_502(api, monkeypatch):
+    """Regression: an unreachable ERP produced an unhandled 500; it is an upstream failure, so 502 with a clear message."""
+    import httpx
+
+    from kelvin.api.routers import admin as admin_router
+
+    async def unreachable(sess, m, client=None):
+        raise httpx.ConnectError("All connection attempts failed")
+
+    monkeypatch.setattr(admin_router, "reconcile", unreachable)
+    r = api.post("/api/v1/integrations/reconcile", headers=token(api, "marcus.admin@northwind"))
+    assert r.status_code == 502 and "ERP unreachable" in r.json()["detail"]

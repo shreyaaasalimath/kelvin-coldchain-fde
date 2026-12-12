@@ -13,6 +13,7 @@ from kelvin.api.auth import Principal, require
 from kelvin.api.deps import db
 from kelvin.config import REPO_ROOT, get_settings
 from kelvin.integrations import outbox
+from kelvin.integrations.adapters import PermanentError, TransientError
 from kelvin.integrations.breaker import Breaker
 from kelvin.ml.models import drift_report
 from kelvin.models import AuditEvent, Case, FeatureFlagOverride, Job, OutboxMessage
@@ -67,7 +68,10 @@ def replay(oid: str, p: Principal = Depends(require("integration:operate")), s: 
 
 @router.post("/integrations/reconcile")
 async def run_reconcile(p: Principal = Depends(require("integration:operate")), s: Session = Depends(db)):
-    return await reconcile(s, p.manifest)
+    try:
+        return await reconcile(s, p.manifest)
+    except (httpx.HTTPError, TransientError, PermanentError) as e:
+        raise HTTPException(502, f"ERP unreachable or returned an error; reconciliation not run ({type(e).__name__})") from None
 
 
 @router.get("/audit")

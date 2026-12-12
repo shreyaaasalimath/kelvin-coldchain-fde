@@ -31,7 +31,7 @@ Kelvin turns that into minutes with a design that inspectors can audit:
 | Hallucinated extraction values accepted | **0/9** (quote grounding) |
 | Time-to-breach forecast MAE | **9.9 min** vs 22.3 min linear baseline |
 | API under load (25 users) | 40 req/s, **p95 34 ms**, 0 errors |
-| Tests | **62 passed** against real Postgres + Redis, **5 browser E2E** passed; CI eval gate PASS; 0 known dependency vulnerabilities |
+| Tests | **73 passed** against real Postgres + Redis, **7 browser E2E** passed; CI eval gate PASS; 0 known dependency vulnerabilities |
 
 ## Architecture
 ```mermaid

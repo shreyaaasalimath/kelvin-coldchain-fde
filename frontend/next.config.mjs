@@ -1,5 +1,5 @@
 /** @type {import('next').NextConfig} */
-export default {
+const config = {
   output: "standalone",
   reactStrictMode: true,
   async headers() {
@@ -8,3 +8,5 @@ export default {
       { key: "Referrer-Policy", value: "no-referrer" } ] }];
   },
 };
+
+export default config;
